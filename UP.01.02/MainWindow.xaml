@@ -15,7 +15,6 @@
             <RowDefinition Height="220"/>
         </Grid.RowDefinitions>
 
-        <!-- Параметры -->
         <Border Grid.Row="0" Background="White" CornerRadius="6" Padding="10" Margin="0,0,0,8"
                 BorderBrush="#D0D7DE" BorderThickness="1">
             <StackPanel>
@@ -42,7 +41,6 @@
             </StackPanel>
         </Border>
 
-        <!-- Кнопка решения -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
             <Button Content="Решить симплекс-методом" Padding="18,7"
                     Click="BtnSolve_Click" Background="#1A7F37" Foreground="White" BorderThickness="0"
@@ -51,7 +49,6 @@
                        FontWeight="SemiBold" Foreground="#0969DA"/>
         </StackPanel>
 
-        <!-- Таблица ввода -->
         <Border Grid.Row="2" Background="White" CornerRadius="6" BorderBrush="#D0D7DE" BorderThickness="1">
             <DataGrid x:Name="dgInput"
                       AutoGenerateColumns="False"
@@ -65,7 +62,6 @@
                       SelectionUnit="Cell"/>
         </Border>
 
-        <!-- Результат -->
         <TextBlock Grid.Row="3" Text="Результат решения:" FontWeight="SemiBold" Margin="0,10,0,4"/>
         <Border Grid.Row="4" Background="White" CornerRadius="6" BorderBrush="#D0D7DE" BorderThickness="1">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">

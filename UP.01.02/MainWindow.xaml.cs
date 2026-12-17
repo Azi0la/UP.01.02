@@ -40,7 +40,6 @@ namespace UP._01._02
             CreateTable(2, 3);
         }
 
-        // ===================== СОЗДАНИЕ ТАБЛИЦЫ =====================
 
         private void BtnCreate_Click(object sender, RoutedEventArgs e)
         {
@@ -81,17 +80,13 @@ namespace UP._01._02
 
             inputTable = new DataTable();
 
-            // Столбцы коэффициентов
             for (int j = 0; j < vars; j++)
                 inputTable.Columns.Add($"x{j + 1}", typeof(string));
 
-            // Столбец знака
             inputTable.Columns.Add("Знак", typeof(string));
 
-            // Правая часть
             inputTable.Columns.Add("RHS", typeof(string));
 
-            // Строки ограничений
             for (int i = 0; i < cons; i++)
             {
                 var r = inputTable.NewRow();
@@ -102,7 +97,6 @@ namespace UP._01._02
                 inputTable.Rows.Add(r);
             }
 
-            // Строка цели
             var obj = inputTable.NewRow();
             for (int j = 0; j < vars; j++)
                 obj[j] = "0";
@@ -110,7 +104,6 @@ namespace UP._01._02
             obj["RHS"] = "";
             inputTable.Rows.Add(obj);
 
-            // Настраиваем DataGrid вручную
             dgInput.Columns.Clear();
             dgInput.ItemsSource = null;
 
@@ -124,7 +117,6 @@ namespace UP._01._02
                 });
             }
 
-            // Столбец знака с ComboBox
             var signCol = new DataGridTemplateColumn { Header = "Знак", Width = 70 };
             var signFactory = new FrameworkElementFactory(typeof(ComboBox));
             signFactory.SetValue(ComboBox.ItemsSourceProperty, new[] { "≤", "≥", "=" });
@@ -150,7 +142,6 @@ namespace UP._01._02
             };
         }
 
-        // ===================== ЧТЕНИЕ ДАННЫХ =====================
 
         private bool ReadData(out double[,] A, out double[] b, out string[] signs, out double[] c, out bool isMax)
         {
@@ -158,7 +149,7 @@ namespace UP._01._02
             try
             {
                 nCons = inputTable.Rows.Count - 1;
-                nVars = inputTable.Columns.Count - 2; // минус Знак и RHS
+                nVars = inputTable.Columns.Count - 2; 
 
                 A = new double[nCons, nVars];
                 b = new double[nCons];
@@ -199,7 +190,6 @@ namespace UP._01._02
             }
         }
 
-        // ===================== РЕШЕНИЕ =====================
 
         private void BtnSolve_Click(object sender, RoutedEventArgs e)
         {
@@ -244,7 +234,6 @@ namespace UP._01._02
             }
         }
 
-        // ===================== ДВУХФАЗНЫЙ СИМПЛЕКС =====================
 
         private (double[] x, double obj, string status, string message)
             TwoPhaseSimplex(double[,] Aorig, double[] borig, string[] signs, double[] corig, bool isMax)
@@ -252,28 +241,25 @@ namespace UP._01._02
             int m = borig.Length;
             int n = corig.Length;
 
-            // Приводим все ограничения к виду = с неотрицательной правой частью
-            // и собираем информацию о том, какие искусственные переменные нужны
+
             var A = new List<double[]>();
             var b = new List<double>();
-            var artif = new List<int>(); // индексы искусственных переменных
+            var artif = new List<int>(); 
 
             int slackCount = 0;
             int artificialCount = 0;
 
-            // Сначала посчитаем, сколько дополнительных переменных понадобится
             for (int i = 0; i < m; i++)
             {
                 if (signs[i] == "≤") slackCount++;
                 else if (signs[i] == "≥") { slackCount++; artificialCount++; }
-                else artificialCount++; // =
+                else artificialCount++;
             }
 
             int totalExtra = slackCount + artificialCount;
-            int totalCols = n + totalExtra; // исходные + все доп.
+            int totalCols = n + totalExtra; 
 
-            // Строим матрицу коэффициентов в каноническом виде
-            double[,] M = new double[m, totalCols + 1]; // +1 RHS
+            double[,] M = new double[m, totalCols + 1]; 
             int slackIdx = n;
             int artIdx = n + slackCount;
             int[] basis = new int[m];
@@ -283,7 +269,6 @@ namespace UP._01._02
                 double bi = borig[i];
                 double signMul = 1.0;
 
-                // Если b < 0 — умножаем всё ограничение на -1 и меняем знак
                 if (bi < 0)
                 {
                     bi = -bi;
@@ -305,14 +290,14 @@ namespace UP._01._02
                 }
                 else if (signs[i] == "≥")
                 {
-                    M[i, slackIdx] = -1.0;   // избыточная
-                    M[i, artIdx] = 1.0;      // искусственная
+                    M[i, slackIdx] = -1.0; 
+                    M[i, artIdx] = 1.0;   
                     basis[i] = artIdx;
                     artif.Add(artIdx);
                     slackIdx++;
                     artIdx++;
                 }
-                else // =
+                else 
                 {
                     M[i, artIdx] = 1.0;
                     basis[i] = artIdx;
@@ -321,17 +306,14 @@ namespace UP._01._02
                 }
             }
 
-            // ===== ФАЗА 1: минимизируем сумму искусственных =====
             bool needPhase1 = artif.Count > 0;
 
             if (needPhase1)
             {
-                // Целевая строка фазы 1
                 double[] phase1 = new double[totalCols + 1];
                 foreach (int a in artif)
-                    phase1[a] = 1.0; // min sum artificial
+                    phase1[a] = 1.0; 
 
-                // Вычитаем строки базиса (искусственные) из phase1
                 for (int i = 0; i < m; i++)
                 {
                     if (artif.Contains(basis[i]))
@@ -341,34 +323,29 @@ namespace UP._01._02
                     }
                 }
 
-                // Симплекс фазы 1
-                var (ok, newBasis, newM) = RunSimplex(M, phase1, basis, totalCols, true); // true = minimize
+                var (ok, newBasis, newM) = RunSimplex(M, phase1, basis, totalCols, true); 
                 if (!ok)
                     return (null, 0, "Нет допустимых решений", "Фаза 1 не нашла допустимый базис.");
 
-                // Проверяем, что сумма искусственных ≈ 0
                 if (Math.Abs(newM[m, totalCols]) > 1e-8)
                     return (null, 0, "Нет допустимых решений", "Искусственные переменные не удалось вывести из базиса.");
 
                 M = newM;
                 basis = newBasis;
 
-                // Удаляем столбцы искусственных переменных (обнуляем)
                 foreach (int a in artif)
                     for (int i = 0; i <= m; i++)
                         M[i, a] = 0;
             }
 
-            // ===== ФАЗА 2: оптимизируем исходную цель =====
             double[] phase2 = new double[totalCols + 1];
             for (int j = 0; j < n; j++)
-                phase2[j] = isMax ? -corig[j] : corig[j]; // для max храним -c
+                phase2[j] = isMax ? -corig[j] : corig[j];
 
-            // Выражаем цель через текущий базис
             for (int i = 0; i < m; i++)
             {
                 int bi = basis[i];
-                if (bi < n) // базисная исходная переменная
+                if (bi < n) 
                 {
                     double coef = isMax ? -corig[bi] : corig[bi];
                     for (int j = 0; j <= totalCols; j++)
@@ -381,7 +358,6 @@ namespace UP._01._02
             if (!ok2)
                 return (null, 0, "Неограниченно", "Целевая функция не ограничена.");
 
-            // Собираем решение
             double[] x = new double[n];
             for (int i = 0; i < m; i++)
             {
@@ -390,9 +366,7 @@ namespace UP._01._02
             }
 
             double obj = isMax ? finalM[m, totalCols] : -finalM[m, totalCols];
-            // корректировка знака
             if (!isMax) obj = -obj;
-            // более надёжно:
             obj = 0;
             for (int j = 0; j < n; j++)
                 obj += corig[j] * x[j];
@@ -400,7 +374,6 @@ namespace UP._01._02
             return (x, obj, "Оптимум найден", "");
         }
 
-        // Универсальный симплекс (на вход уже подготовленная таблица + целевая строка)
         private (bool success, int[] basis, double[,] tableau)
             RunSimplex(double[,] M, double[] objRow, int[] basis, int totalCols, bool minimize)
         {
@@ -420,7 +393,6 @@ namespace UP._01._02
 
             while (iter++ < maxIter)
             {
-                // Выбор ведущего столбца
                 int pivotCol = -1;
                 double best = 0;
 
@@ -438,9 +410,8 @@ namespace UP._01._02
                 }
 
                 if (pivotCol == -1)
-                    return (true, bas, tab); // оптимум
+                    return (true, bas, tab); 
 
-                // Выбор ведущей строки
                 int pivotRow = -1;
                 double minRatio = double.MaxValue;
 
@@ -458,9 +429,8 @@ namespace UP._01._02
                 }
 
                 if (pivotRow == -1)
-                    return (false, bas, tab); // неограниченно
+                    return (false, bas, tab); 
 
-                // Жорданово исключение
                 double piv = tab[pivotRow, pivotCol];
                 for (int j = 0; j <= totalCols; j++)
                     tab[pivotRow, j] /= piv;
@@ -476,18 +446,11 @@ namespace UP._01._02
                 bas[pivotRow] = pivotCol;
             }
 
-            return (false, bas, tab); // превышение итераций
+            return (false, bas, tab); 
         }
 
-        // ===================== ИМПОРТ / ЭКСПОРТ CSV =====================
 
-        /*
-         * Формат CSV:
-         * m;n;max|min
-         * a11;a12;...;an;знак;b
-         * ...
-         * c1;c2;...;cn
-         */
+
         private void BtnImport_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog { Filter = "CSV (*.csv)|*.csv", Title = "Импорт ЗЛП" };
