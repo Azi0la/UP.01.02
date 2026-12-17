@@ -26,12 +26,11 @@ namespace UP._01._02
     public partial class MainWindow : Window
     {
         private DataTable inputTable;
-        private int m, n;                       // поставщики, потребители
+        private int m, n;                     
         private double[,] costs;
         private double[] supply;
         private double[] demand;
 
-        // Результат последнего решения (для экспорта)
         private double[,] lastPlan;
         private double lastTotalCost;
         private string lastMethodName = "";
@@ -44,7 +43,6 @@ namespace UP._01._02
             CreateEmptyTable(3, 5);
         }
 
-        // ===================== СОЗДАНИЕ / РЕДАКТИРОВАНИЕ ТАБЛИЦЫ =====================
 
         private void BtnCreateTable_Click(object sender, RoutedEventArgs e)
         {
@@ -66,31 +64,27 @@ namespace UP._01._02
             n = cols;
             inputTable = new DataTable();
 
-            // Столбцы: B1..Bn + "Запасы"
             for (int j = 0; j < cols; j++)
                 inputTable.Columns.Add($"B{j + 1}", typeof(string));
             inputTable.Columns.Add("Запасы", typeof(string));
 
-            // Строки A1..Am
             for (int i = 0; i < rows; i++)
             {
                 var r = inputTable.NewRow();
                 for (int j = 0; j < cols; j++)
                     r[j] = "0";
-                r[cols] = "0";          // запас
+                r[cols] = "0";          
                 inputTable.Rows.Add(r);
             }
 
-            // Строка потребностей
             var demandRow = inputTable.NewRow();
             for (int j = 0; j < cols; j++)
                 demandRow[j] = "0";
-            demandRow[cols] = "";       // пусто
+            demandRow[cols] = "";       
             inputTable.Rows.Add(demandRow);
 
             dgInput.ItemsSource = inputTable.DefaultView;
 
-            // Заголовки строк
             dgInput.LoadingRow += (s, e) =>
             {
                 if (e.Row.GetIndex() < m)
@@ -100,14 +94,13 @@ namespace UP._01._02
             };
         }
 
-        // ===================== ЧТЕНИЕ ДАННЫХ ИЗ ТАБЛИЦЫ =====================
 
         private bool ReadDataFromGrid()
         {
             try
             {
-                m = inputTable.Rows.Count - 1;          // последняя строка — потребности
-                n = inputTable.Columns.Count - 1;       // последний столбец — запасы
+                m = inputTable.Rows.Count - 1;          
+                n = inputTable.Columns.Count - 1;       
 
                 costs = new double[m, n];
                 supply = new double[m];
@@ -142,7 +135,6 @@ namespace UP._01._02
             }
         }
 
-        // ===================== РЕШЕНИЕ =====================
 
         private void BtnNorthwest_Click(object sender, RoutedEventArgs e)
         {
@@ -168,7 +160,6 @@ namespace UP._01._02
             lastHadDummyCol = dummyCol;
             btnExport.IsEnabled = true;
 
-            // Формирование текста результата
             var sb = new StringBuilder();
             sb.AppendLine(lastMethodName);
             sb.AppendLine(new string('─', 50));
@@ -176,7 +167,6 @@ namespace UP._01._02
             int rows = plan.GetLength(0);
             int cols = plan.GetLength(1);
 
-            // Заголовок
             sb.Append("     ");
             for (int j = 0; j < cols; j++)
             {
@@ -220,7 +210,6 @@ namespace UP._01._02
             tbStatus.Text = $"Решено. Затраты = {total:0.##}";
         }
 
-        // ===================== МЕТОД СЕВЕРО-ЗАПАДНОГО УГЛА =====================
 
         private (double[,] plan, double cost, bool dummyRow, bool dummyCol)
             NorthwestCorner(double[,] c, double[] a, double[] b)
@@ -239,7 +228,6 @@ namespace UP._01._02
             {
                 if (sumSupply < sumDemand)
                 {
-                    // добавляем фиктивного поставщика
                     Array.Resize(ref supplyCopy, rows + 1);
                     supplyCopy[rows] = sumDemand - sumSupply;
 
@@ -254,7 +242,6 @@ namespace UP._01._02
                 }
                 else
                 {
-                    // добавляем фиктивного потребителя
                     Array.Resize(ref demandCopy, cols + 1);
                     demandCopy[cols] = sumSupply - sumDemand;
 
@@ -294,7 +281,6 @@ namespace UP._01._02
             return (plan, totalCost, dummyRow, dummyCol);
         }
 
-        // ===================== МЕТОД МИНИМАЛЬНЫХ ЭЛЕМЕНТОВ =====================
 
         private (double[,] plan, double cost, bool dummyRow, bool dummyCol)
             MinimumCostMethod(double[,] c, double[] a, double[] b)
@@ -464,8 +450,6 @@ namespace UP._01._02
                 MessageBox.Show("Ошибка чтения CSV:\n" + ex.Message, "Ошибка");
             }
         }
-
-        // ===================== ЭКСПОРТ В EXCEL (HTML → .xls) =====================
 
         private void BtnExportExcel_Click(object sender, RoutedEventArgs e)
         {
